@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#111}#w{width:100%}</style></head><body><div id="w"></div>
+<script src="../dist/tazzdel-biwaire-flux-auto-card.js"></script>
+<script>
+const st=(s,a={})=>({entity_id:'',state:String(s),attributes:a,last_changed:new Date().toISOString()});
+const W={unit_of_measurement:'W',device_class:'power'},P={unit_of_measurement:'%',device_class:'battery'};
+const mode=location.hash.slice(1)||'zen';
+const S={'sun.sun':st('above_horizon',{elevation:25}),'weather.home':st('partlycloudy',{temperature:9}),
+ 'sensor.shelly_3em_total_active_power':st(420,Object.assign({friendly_name:'Shelly 3EM total active power'},W)),
+ 'sensor.apsystems_ez1_output_power':st(1350,Object.assign({friendly_name:'EZ1 output power'},W)),
+ 'sensor.wallbox_charging_power':st(1800,Object.assign({friendly_name:'Wallbox charging power'},W)),
+ 'sensor.wallbox_state_of_charge':st(64,P),'sensor.ballon_puissance':st(1200,W),'sensor.ballon_temperature':st(51,{unit_of_measurement:'°C'})};
+const E={},D={};
+if(mode==='zen'){
+ [['solarflow_1',71,-300,380],['solarflow_2',64,250,0],['solarflow_3',58,0,0],['hyper_2000',49,-500,0]].forEach(([n,l,p,s],i)=>{
+  D['d'+i]={name:n.replace('_',' ').replace(/\b\w/g,c=>c.toUpperCase()),model:n.startsWith('hyper')?'Hyper 2000':'SolarFlow 800 Pro'};
+  const add=(suf,v,a)=>{S['sensor.'+n+'_'+suf]=st(v,a);E['sensor.'+n+'_'+suf]={platform:'zendure_ha',device_id:'d'+i}};
+  add('electric_level',l,P);add('pack_input_power',Math.max(0,p),W);add('output_pack_power',Math.max(0,-p),W);add('solar_input_power',s,W)});
+}else{
+ (location.hash=='#izy2'?[['titan_principale',71,0,'Izypower Titan principale Titan - Pile average'],['titan_secondaire',70,0,'Izypower Titan secondaire Titan - Pile average']]:[['titan',58,0],['link',57,-220],['titan_slave',53,180],['link_2',56,0]]).forEach(([n,l,p,fn])=>{
+  S['sensor.'+n+'_pile_average']=st(l,{unit_of_measurement:'%',friendly_name:fn||n.replace(/_/g,' ').toUpperCase()+' Pile average'});
+  S['sensor.'+n+'_bat_in_out']=st(p,{unit_of_measurement:'W'})});
+}
+S['climate.salon']=st('heat',{friendly_name:'Salon',current_temperature:20.5,temperature:21,hvac_action:'heating',hvac_modes:['off','heat','auto'],preset_modes:['eco','comfort','away'],preset_mode:'comfort',min_temp:7,max_temp:30,target_temp_step:0.5});
+S['climate.chambre']=st('heat',{friendly_name:'Chambre parents',current_temperature:18.9,temperature:19,hvac_action:'idle',hvac_modes:['off','heat'],min_temp:7,max_temp:30});
+S['climate.pac']=st('heat',{friendly_name:'PAC',current_temperature:20.1,temperature:20,hvac_action:'heating',hvac_modes:['off','heat','cool','auto'],min_temp:16,max_temp:28});
+S['sensor.ballon_temperature_bas']=st(36,{unit_of_measurement:'°C',friendly_name:'Ballon température bas'});S['sensor.chauffage_puissance']=st(1450,{unit_of_measurement:'W'});
+S['water_heater.chauffe_eau']=st('eco',{friendly_name:'Chauffe-eau',current_temperature:56,temperature:55,min_temp:40,max_temp:65,operation_list:['off','eco','performance','boost']});
+S['script.ecs_force_palier']=st('off',{friendly_name:'ECS - Forçage par palier'});S['script.ecs_force_off']=st('on',{friendly_name:'ECS - Forçage OFF'});S['scene.modes_avant_planning_voiture']=st('2026-12-11',{friendly_name:'modes_avant_planning_voiture'});S['camera.piscine']=st('idle',{friendly_name:'Piscine',access_token:'x'});S['camera.portail']=st('idle',{friendly_name:'Portail',access_token:'y'});
+Object.keys(S).forEach(k=>S[k].entity_id=k);
+const hass={states:S,entities:E,devices:D,callService:(d,sv,data)=>{(window.CALLS=window.CALLS||[]).push([d,sv,JSON.stringify(data)])},callApi:async()=>[],callWS:async()=>[],language:'fr'};
+const c=document.createElement('tazzdel-biwaire-flux-auto-card'); c.setConfig(window.CFG||{type:'custom:x'}); document.getElementById('w').appendChild(c); c.hass=hass; window.c=c;
+setInterval(()=>{c.hass=Object.assign({},hass)},1000);
+</script></body></html>

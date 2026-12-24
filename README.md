@@ -33,7 +33,8 @@ Tes réglages du menu ☰ sont enregistrés dans Home Assistant : tu les retrouv
 - **La maison de tazzdel** : une scène animée, de jour comme de nuit, avec la météo et les saisons. Les flux d'énergie circulent en direct entre le solaire, la maison, les batteries, le réseau, la voiture et le ballon.
 - **Panneaux** : solaire, batteries (une cuve par batterie, avec le temps avant plein ou vide), réseau (acheté, revendu, prix), maison (% autonome), voiture et ballon. Touche un panneau pour sa courbe sur 24 h.
 - **Boutons du haut** : ☰ réglages, ⛶ plein écran, 🗂 tout le dashboard, ▶ scènes et scripts, 📷 caméras, 🌡 chauffage. Touche le ballon pour piloter le chauffe-eau.
-- **Décors vivants** : robots, hologrammes, voitures volantes, chien, arc-en-ciel, givre, aurore, lune et soleil. Chacun se coupe dans l'éditeur, section « Affichage et animations ».
+- **Décors vivants** : robots, hologrammes, voitures volantes, chien, arc-en-ciel, givre, aurore, lune et soleil. L'animation de démarrage est coupée par défaut (`intro: true` pour la remettre). Chacun se coupe dans l'éditeur, section « Affichage et animations ».
+- **Sur téléphone** : quand le téléphone est tenu en portrait, la carte devient plus haute et prend l'affichage vertical de tazzdel (tuiles Solaire, Réseau, Météo, batteries, NOVA, boutons). Désactive-le avec `phone_layout: false`.
 - **Passer en 3D** : le bouton en haut à droite bascule sur la vue isométrique.
 
 Pour un bilan plus juste, ajoute une prévision solaire (Forecast.Solar ou Solcast) : la carte la cherche toute seule, ou indique-la dans l'éditeur.
