@@ -102,6 +102,16 @@ batteries:
 
 - Jusqu'à 4 batteries, une barre chacune dans le panneau Batteries.
 - Puissance : **+ = décharge**. Un `-` devant le capteur inverse son signe. Deux capteurs se combinent avec `|`, par exemple `sensor.xxx_pack_input_power|-sensor.xxx_output_pack_power` (Zendure).
+- Batterie avec **deux capteurs séparés** (un pour la charge, un pour la décharge), par exemple Hyper : remplis « Décharge (W) » et « Charge (W) » dans l'éditeur, et laisse « Puissance » vide. Les deux valeurs doivent être positives.
+
+```yaml
+batteries:
+  - name: Hyper
+    level: sensor.xxx_soc
+    power_discharge: sensor.xxx_puissance_decharge   # puissance qui sort de la batterie
+    power_charge: sensor.xxx_puissance_charge        # puissance qui entre dans la batterie
+```
+
 - `invert_grid: true` / `invert_battery: true` inversent tout le réseau ou toutes les batteries si le sens est faux.
 
 ### Capteurs détectés
