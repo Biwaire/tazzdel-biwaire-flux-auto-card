@@ -33,14 +33,16 @@ function toPage(c) {
   const set = {}; let manual = false;
   ENT.forEach(k => { if (c[k]) { set[MAP[k]] = c[k]; if (!SOFT.includes(k)) manual = true; } });
   const RAW = (Array.isArray(c.batteries) ? c.batteries : []).slice(0, 5).map(b => b || {});
-  const B = RAW.filter(b => b.level || b.power);
+  /* puissance d'une batterie : champ « power », ou deux capteurs séparés (décharge / charge) → « décharge|-charge » */
+  const pwOf = b => b.power || [b.power_discharge, b.power_charge ? '-' + String(b.power_charge).replace(/^-/, '') : ''].filter(Boolean).join('|');
+  const B = RAW.filter(b => b.level || pwOf(b));
   if (B.length) {
     manual = true;
     const n = ['', '', '', ''], l = ['', '', '', ''], p = ['', '', '', ''], s = ['', '', '', ''];
-    RAW.slice(0, 4).forEach((b, i) => { if (!(b.level || b.power)) return; n[i] = b.name || 'Batterie ' + (i + 1); l[i] = b.level || ''; p[i] = b.power || ''; s[i] = b.solar || ''; });
+    RAW.slice(0, 4).forEach((b, i) => { if (!(b.level || pwOf(b))) return; n[i] = b.name || 'Batterie ' + (i + 1); l[i] = b.level || ''; p[i] = pwOf(b); s[i] = b.solar || ''; });
     Object.assign(set, { names: n, lvl: l, pw: p, solU: s });
-    const b5 = RAW[4] && (RAW[4].level || RAW[4].power) ? RAW[4] : null;
-    Object.assign(set, b5 ? { name5: b5.name || 'Batterie 5', lvl5: b5.level || '', pw5: b5.power || '', sol5: b5.solar || '' } : { name5: 'Total', lvl5: '', pw5: '', sol5: '' });
+    const b5 = RAW[4] && (RAW[4].level || pwOf(RAW[4])) ? RAW[4] : null;
+    Object.assign(set, b5 ? { name5: b5.name || 'Batterie 5', lvl5: b5.level || '', pw5: pwOf(b5), sol5: b5.solar || '' } : { name5: 'Total', lvl5: '', pw5: '', sol5: '' });
   }
   RAW.forEach((b, i) => { if (i < 4 && b.soc_min !== undefined && b.soc_min !== '') set['smB' + i] = b.soc_min; });
   /* maison connectée */
@@ -106,7 +108,7 @@ const LBL = {
   solar: 'Production solaire (W) — vide = automatique', grid: 'Réseau (W, + = achat)', ev: 'Puissance de charge de la voiture (W)', ev_soc: 'Batterie de la voiture (%)', ev_range: 'Autonomie de la voiture (km)',
   outdoor_temp: 'Température extérieure (capteur, facultatif)', solar_forecast_today: 'Prévision solaire aujourd’hui (kWh)', solar_forecast_remaining: 'Prévision solaire restante aujourd’hui (kWh)', solar_forecast: 'Prévision solaire de demain (kWh)', advice: 'Conseils du cerveau', thoughts: 'Pensées du cerveau (NOVA) sans conseil', neurons: 'Éclairs des neurones', scan: 'Balayage des panneaux', advice_seconds: 'Durée de chaque conseil (s)',
   water_heater: 'Puissance du ballon (W)', water_heater_temp: 'Température du ballon, sonde du haut (°C)', water_heater_temp_bottom: 'Sonde du bas du ballon (°C, facultatif)', weather: 'Météo', invert_grid: 'Inverser le signe du réseau', invert_battery: 'Inverser le signe des batteries',
-  brand: 'Marque des batteries', name: 'Nom', level: 'Niveau (%)', power: 'Puissance (W)', solar_b: 'Entrée solaire (W, facultatif)', soc_min_b: 'SOC mini (%) ou capteur',
+  brand: 'Marque des batteries', name: 'Nom', level: 'Niveau (%)', power: 'Puissance (W)', power_discharge: 'Décharge (W) — si charge et décharge sont séparées', power_charge: 'Charge (W) — si charge et décharge sont séparées', solar_b: 'Entrée solaire (W, facultatif)', soc_min_b: 'SOC mini (%) ou capteur',
   general: 'Capteurs (vide = détection automatique)', bats: 'Batteries (vide = détection automatique)',
   home: 'Chauffage, chauffe-eau, caméras et scripts', show_heating: 'Bouton 🌡 Chauffage', heating: 'Thermostats (climate)', heating_power: 'Puissance du chauffage (W, facultatif)',
   show_water_heater_control: 'Piloter le chauffe-eau en touchant le ballon', water_heater_entity: 'Commande du chauffe-eau',
@@ -130,7 +132,7 @@ const HELP = {
   grid: 'Ex. : sensor.…_power du compteur (Shelly 3EM, Smart Meter, Linky…)', solar: 'Ex. : sensor.…_production_solaire · vide = somme des entrées solaires des batteries',
   solar_forecast: 'Ex. Forecast.Solar ou Solcast : …_energy_production_tomorrow · sert aux conseils du soir', outdoor_temp: 'Vide = température de la météo',
   brand: 'Automatique : Izypower si les niveaux finissent par _pile_average',
-  level: 'Zendure : …_electric_level · Izypower : …_pile_average', power: '+ = décharge. Zendure : …_pack_input_power|-…_output_pack_power · Izypower : -…_bat_in_out (le « - » inverse le signe)',
+  level: 'Zendure : …_electric_level · Izypower : …_pile_average', power_discharge: 'Capteur de la puissance qui SORT de la batterie (valeur positive). À utiliser avec « Charge », en laissant « Puissance » vide', power_charge: 'Capteur de la puissance qui ENTRE dans la batterie (valeur positive). À utiliser avec « Décharge »', power: '+ = décharge. Zendure : …_pack_input_power|-…_output_pack_power · Izypower : -…_bat_in_out (le « - » inverse le signe)',
   soc_min_b: '20, ou number.…_min_soc · vide = alerte générale',
   heating: 'Vide = tous tes thermostats', water_heater_entity: 'water_heater · vide = automatique', cameras: 'Vide = toutes tes caméras (8 max)',
   scripts: 'Vide = tes scripts et scènes (10 max)', dashboards: 'Nom=adresse, séparés par des virgules. Ex. : Maison=/lovelace/maison, Énergie=/energy',
@@ -142,6 +144,7 @@ const HELP = {
 const bat = i => ({ type: 'expandable', name: 'b' + i, title: 'Batterie ' + (i + 1), icon: 'mdi:battery-high', schema: [
   { type: 'grid', name: '', schema: [{ name: 'name', selector: S_TXT }, { name: 'level', selector: S_ENT }] },
   { type: 'grid', name: '', schema: [{ name: 'power', selector: S_TXT }, { name: 'solar_b', selector: S_ENT }] },
+  { type: 'grid', name: '', schema: [{ name: 'power_discharge', selector: S_ENT }, { name: 'power_charge', selector: S_ENT }] },
   { name: 'soc_min_b', selector: S_TXT }] });
 const SCHEMA = [
   { type: 'expandable', name: 'general', title: LBL.general, icon: 'mdi:home-lightning-bolt', expanded: true, schema: [
@@ -186,7 +189,7 @@ function toForm(c) {
   d.regl = {}; REG.forEach(([k, , , df]) => { d.regl[k] = c[k] !== undefined ? c[k] : df; });
   d.disp = {}; DISP.forEach(([k, , , df]) => { d.disp[k] = c[k] !== undefined ? c[k] : df; });
   const B = Array.isArray(c.batteries) ? c.batteries : [];
-  for (let i = 0; i < 5; i++) { const b = B[i] || {}; d.bats['b' + i] = { name: b.name || '', level: b.level || '', power: b.power || '', solar_b: b.solar || '', soc_min_b: b.soc_min !== undefined ? String(b.soc_min) : '' }; }
+  for (let i = 0; i < 5; i++) { const b = B[i] || {}; d.bats['b' + i] = { name: b.name || '', level: b.level || '', power: b.power || '', power_discharge: b.power_discharge || '', power_charge: b.power_charge || '', solar_b: b.solar || '', soc_min_b: b.soc_min !== undefined ? String(b.soc_min) : '' }; }
   return d;
 }
 function fromForm(d, type) {
@@ -196,7 +199,7 @@ function fromForm(d, type) {
   HOME_B.forEach(k => { if (h[k] === false) c[k] = false; }); HOME_L.forEach(k => { if (Array.isArray(h[k]) && h[k].length) c[k] = h[k]; }); HOME_T.forEach(k => { if (h[k]) c[k] = h[k]; });
   const b = d.bats || {}; if (b.brand && b.brand !== 'auto') c.brand = b.brand;
   [['regl', REG], ['disp', DISP]].forEach(([sec, L]) => { const s = d[sec] || {}; L.forEach(([k, , ty, df]) => { const v = s[k]; if (v === undefined || v === null || v === '') return; if (ty === 'n' ? +v !== df : v !== df) c[k] = ty === 'n' ? +v : v; }); });
-  const B = []; for (let i = 0; i < 5; i++) { const x = b['b' + i] || {}; B.push({}); if (x.level || x.power || x.soc_min_b) { const o = B[i]; if (x.name) o.name = x.name; if (x.level) o.level = x.level; if (x.power) o.power = x.power; if (x.solar_b) o.solar = x.solar_b; if (x.soc_min_b) o.soc_min = /^\d+(\.\d+)?$/.test(x.soc_min_b) ? +x.soc_min_b : x.soc_min_b; } }
+  const B = []; for (let i = 0; i < 5; i++) { const x = b['b' + i] || {}; B.push({}); if (x.level || x.power || x.power_discharge || x.power_charge || x.soc_min_b) { const o = B[i]; if (x.name) o.name = x.name; if (x.level) o.level = x.level; if (x.power) o.power = x.power; if (x.power_discharge) o.power_discharge = x.power_discharge; if (x.power_charge) o.power_charge = x.power_charge; if (x.solar_b) o.solar = x.solar_b; if (x.soc_min_b) o.soc_min = /^\d+(\.\d+)?$/.test(x.soc_min_b) ? +x.soc_min_b : x.soc_min_b; } }
   while (B.length && !Object.keys(B[B.length - 1]).length) B.pop();
   if (B.length) c.batteries = B;
   return c;
